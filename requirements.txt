@@ -1,0 +1,20 @@
+# Dépendances pour le script de traitement des voyelles /a/
+# Dependencies for vowel /a/ processing script
+
+# Audio processing
+librosa>=0.10.0
+soundfile>=0.12.1
+pydub>=0.25.1
+
+# Speech analysis
+parselmouth>=0.3.3
+
+# Data processing
+numpy>=1.21.0
+
+# PyTorch (requis pour librosa et audio)
+torch>=2.0.0
+torchaudio>=2.0.0
+
+# Autres dépendances
+scipy>=1.7.0
