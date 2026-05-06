@@ -1,0 +1,185 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║           SYSTÈME DE TRAITEMENT DES VOYELLES /a/ - ARCHITECTURE             ║
+║          VOWEL /a/ PROCESSING SYSTEM - ARCHITECTURE DIAGRAM                 ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  ENTRÉES / INPUTS                                                            │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Filtered_Voyelles_01/          Filtered_Voyelles_02/                       │
+│  ├── patient_001.wav            ├── sous_dossier_1/                         │
+│  ├── patient_002.wav            │   ├── patient_003.wav                     │
+│  ├── patient_003.wav            │   └── patient_004.wav                     │
+│  └── ...                        ├── sous_dossier_2/                         │
+│                                 │   ├── patient_005.wav                     │
+│  (flat structure)               │   └── ...                                 │
+│                                 └── ... (nested structure)                  │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  PIPELINE DE TRAITEMENT / PROCESSING PIPELINE                                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  ÉTAPE 1: NORMALISATION / NORMALIZATION (pydub)                             │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                           │
+│     Fonction: normalize_audio_pydub()                                        │
+│     ├─ Charge le fichier .wav                                               │
+│     ├─ Normalise au niveau de crête cible: -1.0 dB                          │
+│     └─ Retourne: audio_signal (float32), sample_rate                        │
+│                                                                              │
+│  ↓                                                                            │
+│                                                                              │
+│  ÉTAPE 2: EXTRACTION DES CARACTÉRISTIQUES / FEATURE EXTRACTION (librosa)    │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │
+│     Fonction: extract_features_librosa()                                     │
+│     ├─ Calcule MFCC (Mel-Frequency Cepstral Coefficients)                   │
+│     │  └─ 13 coefficients (perception auditive)                             │
+│     ├─ Calcule Spectrogramme Mel                                            │
+│     │  └─ Représentation temps-fréquence                                    │
+│     └─ Retourne: dict avec features (non utilisées directement              │
+│                                      mais disponibles pour ML)               │
+│                                                                              │
+│  ↓                                                                            │
+│                                                                              │
+│  ÉTAPE 3: DÉTECTION DU PHONÈME /a/ / PHONEME DETECTION (Parselmouth)       │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │
+│     Fonction: detect_formants_parselmouth()                                  │
+│                                                                              │
+│     Analyse des Formants:                                                    │
+│     ├─ Crée objet Sound via Parselmouth                                     │
+│     ├─ Applique algorithme de Burg pour analyse formantique                 │
+│     ├─ Extrait F1 et F2 pour chaque frame                                   │
+│     └─ Filtre les frames non-vocalisés (NaN)                                │
+│                                                                              │
+│     Logique de Seuillage pour /a/:                                          │
+│     ├─ F1 (Premier formant): 700-950 Hz [typique: 800 Hz]                   │
+│     │  └─ Mesure l'ouverture de la bouche                                   │
+│     └─ F2 (Deuxième formant): 1100-1600 Hz [typique: 1200 Hz]               │
+│        └─ Mesure la position antérieure/postérieure                         │
+│                                                                              │
+│     Mesure de Stabilité:                                                     │
+│     ├─ Fenêtre glissante de 2.0 secondes                                    │
+│     ├─ Pas d'analyse: 0.1 secondes                                          │
+│     ├─ Pour chaque fenêtre: Variance = Var(F1) + Var(F2)                    │
+│     │  └─ Variance FAIBLE = Voyelle STABLE et claire                        │
+│     │  └─ Variance ÉLEVÉE = Voyelle INSTABLE ou en transition               │
+│     └─ Retourne: (t_start, t_end, variance) du segment le plus stable       │
+│                                                                              │
+│  ↓                                                                            │
+│                                                                              │
+│  ÉTAPE 4: SEGMENTATION / SEGMENTATION                                       │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │
+│     Fonction: segment_vowel_a()                                              │
+│     ├─ Combine les étapes 1-3 précédentes                                   │
+│     ├─ Extrait le segment audio correspondant aux timestamps                │
+│     ├─ Applique pad_or_crop_audio() pour redimensionner                     │
+│     │  ├─ Si trop court: complète avec zéros (padding)                      │
+│     │  ├─ Si trop long: réduit depuis le centre (cropping)                  │
+│     │  └─ Résultat final: Exactement 2.0 secondes (32,000 échantillons)     │
+│     └─ Retourne: Signal audio normalisé et segmenté                         │
+│                                                                              │
+│  ↓                                                                            │
+│                                                                              │
+│  ÉTAPE 5: SAUVEGARDE / OUTPUT (soundfile)                                   │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │
+│     Fonction: save_segmented_audio()                                         │
+│     ├─ Crée le répertoire de sortie (si nécessaire)                         │
+│     ├─ Sauvegarde en format .wav                                            │
+│     ├─ Paramètres:                                                          │
+│     │  ├─ Fréquence d'échantillonnage: 16,000 Hz                            │
+│     │  ├─ Format: Mono (1 canal)                                            │
+│     │  └─ Durée: 2.0 secondes exactes                                       │
+│     └─ Nom fichier: {original_name}_segmented.wav                           │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  SORTIES / OUTPUTS                                                           │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Segmented_Voyelles_02/                                                      │
+│  ├── patient_001_segmented.wav    (2.0s @ 16kHz, -1.0 dB normalized)       │
+│  ├── patient_002_segmented.wav    (2.0s @ 16kHz, -1.0 dB normalized)       │
+│  ├── patient_003_segmented.wav    (2.0s @ 16kHz, -1.0 dB normalized)       │
+│  ├── patient_004_segmented.wav    (2.0s @ 16kHz, -1.0 dB normalized)       │
+│  └── ...                                                                     │
+│                                                                              │
+│  Chaque fichier contient:                                                    │
+│  ├─ La voyelle /a/ la plus stable détectée                                  │
+│  ├─ Exactement 2 secondes d'audio                                           │
+│  ├─ Normalisé à -1.0 dB                                                     │
+│  ├─ 16,000 Hz (mono)                                                        │
+│  └─ Prêt pour analyse ultérieure (ML, acoustique, etc.)                     │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  PARAMÈTRES CONFIGURABLES / CONFIGURABLE PARAMETERS                         ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║  Fichier de configuration: config.py                                         ║
+║                                                                              ║
+║  Audio:                                                                      ║
+║  ├─ SAMPLE_RATE = 16000 Hz                                                  ║
+║  ├─ TARGET_DURATION = 2.0 sec                                               ║
+║  └─ TARGET_PEAK_dB = -1.0 dB                                                ║
+║                                                                              ║
+║  Détection du /a/:                                                           ║
+║  ├─ F1_MIN = 700 Hz (← diminuer pour voix faible)                           ║
+║  ├─ F1_MAX = 950 Hz (← augmenter pour voix ouverte)                         ║
+║  ├─ F2_MIN = 1100 Hz                                                        ║
+║  └─ F2_MAX = 1600 Hz                                                        ║
+║                                                                              ║
+║  Stabilité:                                                                  ║
+║  ├─ STABILITY_WINDOW_DURATION = 2.0 sec                                     ║
+║  └─ STABILITY_STEP_SIZE = 0.1 sec (← réduire pour meilleure résolution)    ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  GESTION DES ERREURS / ERROR HANDLING                                        ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║  ✓ Fichier introuvable / Missing file        → Signalé avec chemin attendu ║
+║  ✓ Audio corrompu / Corrupted audio           → Gestion gracieuse            ║
+║  ✓ Pas de /a/ détecté / No /a/ found          → Rapport détaillé            ║
+║  ✓ Erreur de normalisation / Normalization    → Message d'erreur détaillé   ║
+║  ✓ Répertoire inexistant / Missing directory  → Création automatique        ║
+║  ✓ Fichier partiellement traité / Partial     → Journalisation complète    ║
+║                                                                              ║
+║  Tous les fichiers non traités sont listés à la fin avec raison             ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  FICHIERS DU SYSTÈME / SYSTEM FILES                                          ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║  process_vowels.py         ← Script principal à exécuter                    ║
+║  config.py                 ← Paramètres configurables                        ║
+║  requirements.txt          ← Dépendances Python                             ║
+║  check_environment.py      ← Vérification d'installation                    ║
+║  README.md                 ← Documentation complète (anglais+français)       ║
+║  QUICK_START.txt          ← Guide de démarrage rapide                       ║
+║  FILES_CREATED.txt        ← Description des fichiers créés                  ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+DÉMARRAGE RAPIDE / QUICK START:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Vérifier l'installation:
+   > python check_environment.py
+
+2. Installer les dépendances (si nécessaire):
+   > pip install -r requirements.txt
+
+3. Lancer le traitement:
+   > python process_vowels.py
+
+4. Consulter les résultats:
+   Segmented_Voyelles_02/
+
+C'est tout! / That's it!
