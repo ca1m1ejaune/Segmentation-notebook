@@ -1,230 +1,365 @@
-# Script de Traitement des Voyelles /a/ - Mode d'emploi
+# 🎙️ Script de Segmentation des Voyelles /a/ - Guide Complet
 
-## Vue d'ensemble
-
-Ce script traite automatiquement des fichiers audio .wav pour segmenter et normaliser la voyelle /a/.
-
-### Caractéristiques principales:
-- ✓ **Normalisation**: Utilise pydub pour normaliser le niveau de crête à -1.0 dB
-- ✓ **Extraction de caractéristiques**: Analyse spectrale avec librosa (MFCC, spectrogramme)
-- ✓ **Détection du phonème /a/**: Basée sur les fréquences formantiques (F1 ≈ 800 Hz, F2 ≈ 1200 Hz)
-- ✓ **Segmentation**: Extraction des segments /a/ les plus stables
-- ✓ **Gestion des répertoires**: Traitement récursif des sous-répertoires
-- ✓ **Gestion d'erreurs**: Rapports détaillés sur les fichiers non traités
+Bienvenue! Ce guide vous explique comment utiliser ce projet pour segmenter automatiquement les voyelles /a/ dans des fichiers audio. **Que vous ayez vos propres fichiers audio à traiter ou que vous testiez d'abord avec des exemples, ce guide couvre tous les cas.**
 
 ---
 
-## Installation
+## 📋 Vue d'ensemble
 
-### Prérequis
-- Python 3.8 ou supérieur
-- pip (gestionnaire de paquets Python)
+Ce script traite automatiquement des fichiers audio `.wav` pour:
+- ✅ **Normaliser** le volume audio à un niveau standard
+- ✅ **Détecter** la voyelle /a/ dans les enregistrements
+- ✅ **Extraire** les segments audio les plus clairs et stables
+- ✅ **Sauvegarder** les résultats dans un dossier de sortie
 
-### Étapes d'installation
+### Idéal pour:
+- 🏥 Analyses acoustiques cliniques
+- 🔬 Recherche en acoustique vocale
+- 📊 Traitement de grandes quantités d'enregistrements audio
+- 👨‍💻 Automatisation de tâches répétitives
 
-1. **Naviguer vers le répertoire du projet**:
+---
+
+## 🚀 Installation (Première fois uniquement)
+
+### Étape 1: Installer Python
+Assurez-vous d'avoir **Python 3.8 ou supérieur** installé. Pour vérifier:
 ```bash
-cd C:\Users\callu\ORL_Foch_SFE
+python --version
 ```
 
-2. **Installer les dépendances**:
+### Étape 2: Naviguer au dossier du projet
+```bash
+cd chemin/vers/votre/Segmentation-notebook
+```
+
+### Étape 3: Installer les dépendances
 ```bash
 pip install -r requirements.txt
 ```
 
-**Note importante pour Windows**: pydub nécessite ffmpeg:
+**⚠️ Utilisateurs Windows**: ffmpeg est nécessaire pour traiter les fichiers audio.
+
+Installez-le avec l'une de ces commandes:
 ```bash
-# Option 1: Avec chocolatey (si installé)
+# Option 1: Avec chocolatey (si vous l'avez)
 choco install ffmpeg
 
 # Option 2: Télécharger depuis https://ffmpeg.org/download.html
-# et ajouter au PATH
+# puis ajouter au PATH Windows
 ```
+
+**✅ Si tout s'est bien passé**: Vous pouvez passer à l'étape suivante!
 
 ---
 
-## Utilisation
+## 💡 Utilisation - 4 étapes simples
 
-### Exécution basique
+### Étape 1: Préparez vos fichiers audio
 
+Mettez vos fichiers `.wav` dans un dossier. Par exemple:
+```
+Mon_Dossier_Audio/
+├── enregistrement_1.wav
+├── enregistrement_2.wav
+└── enregistrement_3.wav
+```
+
+**Chemins possibles:**
+- Windows: `C:\Utilisateurs\VotreNom\Documents\Mes_Audios`
+- Mac/Linux: `/Users/VotreNom/Documents/Mes_Audios`
+
+### Étape 2: Ouvrez le script
+
+Ouvrez le fichier `process_vowels.py` avec votre éditeur de texte préféré (VS Code, Notepad++, PyCharm, etc.)
+
+### Étape 3: Modifiez les chemins (LE PLUS IMPORTANT!)
+
+**Cherchez cette section à la fin du fichier** (autour des lignes 300-330):
+
+```python
+# 🔴 À MODIFIER: Vos chemins d'entrée/sortie
+INPUT_DIR = r'C:\chemin\vers\vos\fichiers\audio'
+OUTPUT_DIR = r'C:\chemin\vers\dossier\resultats'
+```
+
+**Remplacez-les par VOS chemins réels:**
+
+**Exemple Windows:**
+```python
+INPUT_DIR = r'C:\Users\VotreNom\Documents\Mes_Audios'
+OUTPUT_DIR = r'C:\Users\VotreNom\Documents\Resultats_Segmentes'
+```
+
+**Exemple Mac/Linux:**
+```python
+INPUT_DIR = r'/Users/VotreNom/Documents/Mes_Audios'
+OUTPUT_DIR = r'/Users/VotreNom/Documents/Resultats_Segmentes'
+```
+
+**💡 Conseils:**
+- Les chemins doivent pointer vers des dossiers qui existent (INPUT_DIR) ou qu'on peut créer (OUTPUT_DIR)
+- Le dossier de sortie sera créé automatiquement s'il n'existe pas
+- Utilisez `r'...'` (le `r` signifie "raw string") pour éviter les problèmes de barres obliques
+
+### Étape 4: Lancez le script
+
+Depuis votre terminal/invite de commande:
 ```bash
 python process_vowels.py
 ```
 
-### Personnalisation des chemins
+Vous verrez s'afficher:
+```
+[1/10] Traitement: enregistrement_1.wav
+  ✓ Sauvegardé: enregistrement_1_segmented.wav
 
-Éditez les variables de configuration à la fin du script:
-
-```python
-INPUT_DIR_01 = r'C:\chemin\vers\Filtered_Voyelles_01'
-INPUT_DIR_02 = r'C:\chemin\vers\Filtered_Voyelles_02'
-OUTPUT_DIR = r'C:\chemin\vers\Segmented_Voyelles_02'
+[2/10] Traitement: enregistrement_2.wav
+  ✓ Sauvegardé: enregistrement_2_segmented.wav
 ```
 
-### Modification des paramètres de traitement
+✅ **C'est tout!** Les fichiers traités sont dans votre dossier `OUTPUT_DIR`.
 
-Les constantes suivantes peuvent être ajustées:
+---
+
+## 🎯 Cas d'usage courants
+
+### Cas 1: Vos propres enregistrements patients
+
+```python
+INPUT_DIR = r'C:\Hopital\Patients_2026'
+OUTPUT_DIR = r'C:\Hopital\Resultats_Segmentes'
+```
+
+### Cas 2: Plusieurs dossiers d'entrée
+
+Si vous avez des fichiers dans plusieurs dossiers:
+
+```python
+INPUT_DIR = [
+    r'C:\Donnees\Groupe_1',
+    r'C:\Donnees\Groupe_2',
+    r'C:\Donnees\Groupe_3'
+]
+OUTPUT_DIR = r'C:\Donnees\Resultats_Combines'
+```
+
+### Cas 3: Partage en réseau (entreprise/université)
+
+```python
+INPUT_DIR = r'\\serveur\partage\Enregistrements'
+OUTPUT_DIR = r'\\serveur\partage\Segmentes'
+```
+
+---
+
+## ⚙️ Configuration avancée (Optionnel)
+
+Si vous voulez affiner les résultats, vous pouvez modifier ces paramètres:
 
 ```python
 # Configuration audio
-SAMPLE_RATE = 16000  # Fréquence d'échantillonnage
-TARGET_DURATION = 2.0  # Durée cible en secondes
-TARGET_PEAK_dB = -1.0  # Niveau de crête cible
+SAMPLE_RATE = 16000           # Fréquence d'échantillonnage (en Hz)
+TARGET_DURATION = 2.0         # Durée cible du segment (en secondes)
+TARGET_PEAK_dB = -1.0         # Niveau de volume cible
 
 # Paramètres de détection du /a/
-F1_MIN, F1_MAX = 700, 950  # Gamme F1 en Hz
-F2_MIN, F2_MAX = 1100, 1600  # Gamme F2 en Hz
+F1_MIN, F1_MAX = 700, 950     # Gamme basse (Hz) - ajuster si mauvaise détection
+F2_MIN, F2_MAX = 1100, 1600   # Gamme haute (Hz)
 
-# Paramètres de stabilité
-STABILITY_WINDOW_DURATION = 2.0  # Fenêtre d'analyse
-STABILITY_STEP_SIZE = 0.1  # Pas de glissement
+# Paramètres de finesse
+STABILITY_WINDOW_DURATION = 2.0  # Taille de la fenêtre d'analyse
+STABILITY_STEP_SIZE = 0.1        # Précision (plus petit = plus précis mais plus lent)
+```
+
+**Quand les modifier?**
+- **Peu de fichiers traités avec succès?** → Élargissez les gammes F1/F2
+- **Traitement trop lent?** → Augmentez `STABILITY_STEP_SIZE` (ex: 0.2)
+- **Résultats instables?** → Diminuez `STABILITY_STEP_SIZE` (ex: 0.05)
+
+---
+
+## 📊 Comprendre le traitement
+
+### Ce que fait le script (étape par étape)
+
+1. **Normalisation**: Met tous les fichiers au même volume (évite les fichiers trop forts/faibles)
+2. **Analyse audio**: Extrait les caractéristiques de l'audio (MFCC, spectrogramme)
+3. **Détection du /a/**: Cherche les zones audio correspondant à la voyelle /a/
+4. **Sélection**: Choisit le segment /a/ le plus stable et clair
+5. **Sauvegarde**: Enregistre le segment (exactement 2 secondes) en fichier `.wav`
+
+### La voyelle /a/ expliquée
+
+Le script détecte le /a/ en analysant les **formants** (les fréquences principales):
+
+- **F1 (700-950 Hz)**: Plus bas = bouche fermée, Plus haut = bouche ouverte
+- **F2 (1100-1600 Hz)**: Plus bas = son postérieur, Plus haut = son antérieur
+
+Le **/a/ français** a typiquement:
+- F1 ≈ 800 Hz
+- F2 ≈ 1200 Hz
+
+---
+
+## 🚨 Dépannage - Solutions rapides
+
+### ❌ "No such file or directory"
+**Cause**: Les chemins `INPUT_DIR` ou `OUTPUT_DIR` sont incorrects
+**Solution**:
+```python
+# ❌ Incorrect
+INPUT_DIR = r'C:\Mes_Fichiers'  # Le dossier n'existe pas
+
+# ✅ Correct
+INPUT_DIR = r'C:\Users\VotreNom\Documents\Mes_Fichiers'  # Chemin complet
+```
+
+### ❌ "ffmpeg not found"
+**Cause**: ffmpeg n'est pas installé
+**Solution**:
+```bash
+# Windows
+choco install ffmpeg
+
+# ou télécharger depuis https://ffmpeg.org/download.html
+```
+
+### ❌ "No module named 'parselmouth'"
+**Cause**: Les dépendances ne sont pas correctement installées
+**Solution**:
+```bash
+pip install --upgrade parselmouth
+pip install -r requirements.txt
+```
+
+### ❌ Aucun fichier segmenté généré
+**Vérifiez:**
+1. Y a-t-il des fichiers `.wav` dans `INPUT_DIR`?
+2. Les fichiers contiennent-ils vraiment des voyelles /a/ claires?
+3. Les chemins sont-ils corrects?
+
+**Pour déboguer:**
+```python
+# Ajoutez cette ligne pour voir ce qui se passe
+import os
+print("Fichiers trouvés:", os.listdir(INPUT_DIR))
+```
+
+### ⚠️ Traitement très lent
+**Solution**: Augmentez `STABILITY_STEP_SIZE`:
+```python
+STABILITY_STEP_SIZE = 0.2  # Plus rapide mais moins précis
+# au lieu de
+STABILITY_STEP_SIZE = 0.05  # Très précis mais lent
+```
+
+### 📍 Peu de fichiers détectés avec succès
+**Essayez:**
+```python
+# Élargissez les critères de détection du /a/
+F1_MIN, F1_MAX = 600, 1000   # Gamme plus large
+F2_MIN, F2_MAX = 900, 1800    # Gamme plus large
 ```
 
 ---
 
-## Architecture du script
+## 📁 Résultat final
 
-### Modules principaux
-
-1. **Normalisation** (`normalize_audio_pydub`)
-   - Utilise pydub pour normaliser les fichiers .wav
-   - Cible un niveau de crête de -1.0 dB
-   - Gère différents formats audio
-
-2. **Extraction de caractéristiques** (`extract_features_librosa`)
-   - Calcule les coefficients MFCC (13 coefficients)
-   - Génère le spectrogramme Mel
-   - Évalue l'énergie du signal
-
-3. **Détection formantique** (`detect_formants_parselmouth`)
-   - Utilise l'algorithme de Burg via Parselmouth
-   - Détecte les formants F1 et F2
-   - Filtre selon les critères du /a/ (F1: 700-950 Hz, F2: 1100-1600 Hz)
-   - Mesure la stabilité par la variance des formants
-
-4. **Segmentation** (`segment_vowel_a`)
-   - Combine toutes les étapes précédentes
-   - Extrait le segment /a/ le plus stable
-   - Redimensionne à exactement 2 secondes
-
-5. **Sauvegarde** (`save_segmented_audio`)
-   - Sauvegarde les segments segmentés en .wav
-   - Crée les répertoires de sortie automatiquement
-
----
-
-## Logique de seuillage pour la détection du /a/
-
-### Critères formantiques
-
-La voyelle /a/ est identifiée par:
-- **F1 (Premier formant)**: 700-950 Hz (typiquement ~800 Hz)
-  - Plus bas = voyelle plus fermée
-  - Plus haut = voyelle plus ouverte
-  
-- **F2 (Deuxième formant)**: 1100-1600 Hz (typiquement ~1200 Hz)
-  - Plus bas = articulation postérieure
-  - Plus haut = articulation antérieure
-
-### Mesure de stabilité
-
-La variance combinée (var(F1) + var(F2)) mesure la stabilité:
-- **Variance faible** (< quelques milliers): Voyelle stable et bien articulée
-- **Variance élevée**: Voyelle instable ou en transition
-
-Le script sélectionne automatiquement la fenêtre temporelle avec la variance la plus faible, garantissant l'extraction d'une voyelle /a/ claire et stable.
-
----
-
-## Gestion des erreurs
-
-Le script gère automatiquement:
-- ✓ Répertoires manquants → création automatique
-- ✓ Fichiers corrompus → signalage et saut
-- ✓ Pas de /a/ détecté → rapport détaillé
-- ✓ Erreurs de normalisation → gestion gracieuse
-- ✓ Chemins longs/spéciaux → support complet
-
-### Messages de sortie
+Après exécution, votre dossier `OUTPUT_DIR` contiendra:
 
 ```
-[1/100] Traitement: patient_001.wav
-  ✓ Sauvegardé: patient_001_segmented.wav
-```
-
-```
-[2/100] Traitement: patient_002.wav
-  ⚠ Aucun /a/ détecté dans patient_002.wav
-```
-
----
-
-## Structure de sortie
-
-Les fichiers traités sont sauvegardés dans:
-```
-Segmented_Voyelles_02/
-├── patient_001_segmented.wav
-├── patient_002_segmented.wav
+Resultats_Segmentes/
+├── enregistrement_1_segmented.wav
+├── enregistrement_2_segmented.wav
+├── enregistrement_3_segmented.wav
 └── ...
 ```
 
-Chaque fichier contient exactement 2 secondes (32,000 échantillons à 16 kHz) du segment /a/ le plus stable de l'audio source.
+**Chaque fichier:**
+- Contient exactement 2 secondes du segment /a/ le plus stable
+- Est sauvegardé au format `.wav`
+- Est prêt pour une analyse acoustique ultérieure
 
 ---
 
-## Dépannage
+## 📚 Architecture du script (Pour les curieux)
 
-### Erreur: "ffmpeg not found"
-**Solution**: Installer ffmpeg:
-```bash
-pip install pydub
-# Puis installer ffmpeg séparément
-choco install ffmpeg  # ou télécharger depuis ffmpeg.org
-```
-
-### Erreur: "No module named 'parselmouth'"
-**Solution**: Réinstaller les dépendances:
-```bash
-pip install --upgrade parselmouth
-```
-
-### Aucun fichier traité
-**Causes possibles**:
-- Les chemins d'entrée sont incorrects → vérifier les emplacements
-- Les fichiers ne contiennent pas de /a/ → analyser les fichiers audio
-- FFmpeg manquant → installer ffmpeg
-
-### Fichiers avec peu de /a/ détectés
-Le script dépend de la qualité des enregistrements. Pour les voix pathologiques:
-1. Réduire `F1_MIN` ou augmenter `F1_MAX`
-2. Diminuer `STABILITY_STEP_SIZE` pour une analyse plus fine
-3. Réduire le seuil de variance minimal
+| Fonction | Rôle |
+|----------|------|
+| `normalize_audio_pydub()` | Normalise le volume de tous les fichiers |
+| `extract_features_librosa()` | Analyse l'audio (MFCC, spectrogramme) |
+| `detect_formants_parselmouth()` | Détecte les formants F1 et F2 |
+| `segment_vowel_a()` | Combine tout pour extraire le /a/ |
+| `save_segmented_audio()` | Sauvegarde le résultat en fichier `.wav` |
 
 ---
 
-## Performance
+## ✅ Checklist avant de commencer
 
-Temps de traitement approximatif:
-- Par fichier: ~5-15 secondes (dépend de la durée de l'audio)
-- Pour 100 fichiers: ~8-25 minutes
-- Utilisation mémoire: ~500 MB (modeste)
-
----
-
-## Références
-
-- **librosa**: https://librosa.org/
-- **pydub**: https://github.com/jiaaro/pydub
-- **Parselmouth**: https://parselmouth.readthedocs.io/
-- **Formants du français**: ISO 14385 (Speech acoustics)
+- [ ] Python 3.8+ installé
+- [ ] Dépendances installées (`pip install -r requirements.txt`)
+- [ ] ffmpeg installé
+- [ ] Fichiers `.wav` préparés dans le dossier d'entrée
+- [ ] Chemins `INPUT_DIR` et `OUTPUT_DIR` modifiés dans le script
+- [ ] Dossier de sortie prêt à recevoir les résultats
 
 ---
 
-## Auteur
+## 📞 Questions fréquentes
+
+**Q: Puis-je traiter des fichiers `.mp3`?**  
+R: Non, le script accepte uniquement les `.wav`. Convertissez d'abord avec Audacity ou ffmpeg.
+
+**Q: Combien de temps prend le traitement?**  
+R: ~5-15 secondes par fichier (dépend de la durée de l'audio)
+
+**Q: Où puis-je trouver les formants exacts pour ma langue?**  
+R: Consultez la documentation ISO 14385 (Speech acoustics)
+
+**Q: Le script modifie-t-il les fichiers originaux?**  
+R: Non! Les fichiers originaux restent inchangés. Seuls les résultats sont sauvegardés dans `OUTPUT_DIR`.
+
+**Q: Puis-je utiliser cela en production?**  
+R: Oui! Le script gère les erreurs proprement et crée des rapports détaillés.
+
+---
+
+## 📖 Ressources utiles
+
+- **librosa** (analyse audio): https://librosa.org/
+- **pydub** (traitement audio): https://github.com/jiaaro/pydub
+- **Parselmouth** (détection formantique): https://parselmouth.readthedocs.io/
+- **Acoustique vocale**: ISO 14385 (Speech acoustics)
+
+---
+
+## 📝 Notes pour les stagiaires
+
+### Avant votre premier jour:
+1. Lisez les sections "Installation" et "Utilisation - 4 étapes simples"
+2. Préparez un petit dossier de test (3-5 fichiers `.wav`)
+3. Testez le script avec vos propres fichiers
+
+### Pendant votre stage:
+- Notez tout ce que vous changez dans un fichier `LOG.md`
+- Documentez les paramètres utilisés pour chaque traitement
+- En cas de problème, cherchez d'abord dans "Dépannage" puis demandez à votre tuteur
+
+### Ressources utiles sur ce repo:
+- `requirements.txt`: Liste des bibliothèques nécessaires
+- `process_vowels.py`: Le script principal (c'est ici qu'on change les chemins!)
+- `notebooks/`: Exemples et tests (si disponibles)
+
+---
+
+## 👨‍💼 Auteur et Licence
 
 Script développé pour l'analyse acoustique des voyelles /a/ patients ORL.
 
-## Licence
+**Libre d'utilisation** pour la recherche médicale et clinique.
 
-Libre d'utilisation pour la recherche médicale et clinique.
+---
+
+*Dernière mise à jour: 2026*  
+*Optimisé pour les stagiaires et nouveaux utilisateurs*
