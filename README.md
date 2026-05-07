@@ -1,44 +1,47 @@
-# 🎙️ Script de Segmentation des Voyelles /a/ - Guide Complet
+# Script de Segmentation des Voyelles /a/ - Guide Complet
 
-Bienvenue! Ce guide vous explique comment utiliser ce projet pour segmenter automatiquement les voyelles /a/ dans des fichiers audio. **Que vous ayez vos propres fichiers audio à traiter ou que vous testiez d'abord avec des exemples, ce guide couvre tous les cas.**
+Bienvenue! Ce guide vous explique comment utiliser ce projet pour segmenter automatiquement les voyelles /a/ dans des fichiers audio. Que vous ayez vos propres fichiers audio à traiter ou que vous testiez d'abord avec des exemples, ce guide couvre tous les cas.
 
 ---
 
-## 📋 Vue d'ensemble
+## Vue d'ensemble
 
 Ce script traite automatiquement des fichiers audio `.wav` pour:
-- ✅ **Normaliser** le volume audio à un niveau standard
-- ✅ **Détecter** la voyelle /a/ dans les enregistrements
-- ✅ **Extraire** les segments audio les plus clairs et stables
-- ✅ **Sauvegarder** les résultats dans un dossier de sortie
+- Normaliser le volume audio à un niveau standard
+- Détecter la voyelle /a/ dans les enregistrements
+- Extraire les segments audio les plus clairs et stables
+- Sauvegarder les résultats dans un dossier de sortie
 
 ### Idéal pour:
-- 🏥 Analyses acoustiques cliniques
-- 🔬 Recherche en acoustique vocale
-- 📊 Traitement de grandes quantités d'enregistrements audio
-- 👨‍💻 Automatisation de tâches répétitives
+- Analyses acoustiques cliniques
+- Recherche en acoustique vocale
+- Traitement de grandes quantités d'enregistrements audio
+- Automatisation de tâches répétitives
 
 ---
 
-## 🚀 Installation (Première fois uniquement)
+## Installation (Première fois uniquement)
 
 ### Étape 1: Installer Python
+
 Assurez-vous d'avoir **Python 3.8 ou supérieur** installé. Pour vérifier:
 ```bash
 python --version
 ```
 
 ### Étape 2: Naviguer au dossier du projet
+
 ```bash
 cd chemin/vers/votre/Segmentation-notebook
 ```
 
 ### Étape 3: Installer les dépendances
+
 ```bash
 pip install -r requirements.txt
 ```
 
-**⚠️ Utilisateurs Windows**: ffmpeg est nécessaire pour traiter les fichiers audio.
+**Note importante pour Windows**: ffmpeg est nécessaire pour traiter les fichiers audio.
 
 Installez-le avec l'une de ces commandes:
 ```bash
@@ -49,11 +52,11 @@ choco install ffmpeg
 # puis ajouter au PATH Windows
 ```
 
-**✅ Si tout s'est bien passé**: Vous pouvez passer à l'étape suivante!
+Si tout s'est bien passé, vous pouvez passer à l'étape suivante.
 
 ---
 
-## 💡 Utilisation - 4 étapes simples
+## Utilisation - 4 étapes simples
 
 ### Étape 1: Préparez vos fichiers audio
 
@@ -65,7 +68,7 @@ Mon_Dossier_Audio/
 └── enregistrement_3.wav
 ```
 
-**Chemins possibles:**
+Chemins possibles:
 - Windows: `C:\Utilisateurs\VotreNom\Documents\Mes_Audios`
 - Mac/Linux: `/Users/VotreNom/Documents/Mes_Audios`
 
@@ -75,15 +78,15 @@ Ouvrez le fichier `process_vowels.py` avec votre éditeur de texte préféré (V
 
 ### Étape 3: Modifiez les chemins (LE PLUS IMPORTANT!)
 
-**Cherchez cette section à la fin du fichier** (autour des lignes 300-330):
+Cherchez cette section à la fin du fichier (autour des lignes 300-330):
 
 ```python
-# 🔴 À MODIFIER: Vos chemins d'entrée/sortie
+# À MODIFIER: Vos chemins d'entrée/sortie
 INPUT_DIR = r'C:\chemin\vers\vos\fichiers\audio'
 OUTPUT_DIR = r'C:\chemin\vers\dossier\resultats'
 ```
 
-**Remplacez-les par VOS chemins réels:**
+Remplacez-les par vos chemins réels:
 
 **Exemple Windows:**
 ```python
@@ -97,7 +100,7 @@ INPUT_DIR = r'/Users/VotreNom/Documents/Mes_Audios'
 OUTPUT_DIR = r'/Users/VotreNom/Documents/Resultats_Segmentes'
 ```
 
-**💡 Conseils:**
+Conseils:
 - Les chemins doivent pointer vers des dossiers qui existent (INPUT_DIR) ou qu'on peut créer (OUTPUT_DIR)
 - Le dossier de sortie sera créé automatiquement s'il n'existe pas
 - Utilisez `r'...'` (le `r` signifie "raw string") pour éviter les problèmes de barres obliques
@@ -118,11 +121,11 @@ Vous verrez s'afficher:
   ✓ Sauvegardé: enregistrement_2_segmented.wav
 ```
 
-✅ **C'est tout!** Les fichiers traités sont dans votre dossier `OUTPUT_DIR`.
+C'est tout! Les fichiers traités sont dans votre dossier `OUTPUT_DIR`.
 
 ---
 
-## 🎯 Cas d'usage courants
+## Cas d'usage courants
 
 ### Cas 1: Vos propres enregistrements patients
 
@@ -153,7 +156,7 @@ OUTPUT_DIR = r'\\serveur\partage\Segmentes'
 
 ---
 
-## ⚙️ Configuration avancée (Optionnel)
+## Configuration avancée (Optionnel)
 
 Si vous voulez affiner les résultats, vous pouvez modifier ces paramètres:
 
@@ -164,7 +167,7 @@ TARGET_DURATION = 2.0         # Durée cible du segment (en secondes)
 TARGET_PEAK_dB = -1.0         # Niveau de volume cible
 
 # Paramètres de détection du /a/
-F1_MIN, F1_MAX = 700, 950     # Gamme basse (Hz) - ajuster si mauvaise détection
+F1_MIN, F1_MAX = 700, 950     # Gamme basse (Hz)
 F2_MIN, F2_MAX = 1100, 1600   # Gamme haute (Hz)
 
 # Paramètres de finesse
@@ -172,14 +175,14 @@ STABILITY_WINDOW_DURATION = 2.0  # Taille de la fenêtre d'analyse
 STABILITY_STEP_SIZE = 0.1        # Précision (plus petit = plus précis mais plus lent)
 ```
 
-**Quand les modifier?**
-- **Peu de fichiers traités avec succès?** → Élargissez les gammes F1/F2
-- **Traitement trop lent?** → Augmentez `STABILITY_STEP_SIZE` (ex: 0.2)
-- **Résultats instables?** → Diminuez `STABILITY_STEP_SIZE` (ex: 0.05)
+Quand les modifier?
+- **Peu de fichiers traités avec succès?** Élargissez les gammes F1/F2
+- **Traitement trop lent?** Augmentez `STABILITY_STEP_SIZE` (ex: 0.2)
+- **Résultats instables?** Diminuez `STABILITY_STEP_SIZE` (ex: 0.05)
 
 ---
 
-## 📊 Comprendre le traitement
+## Comprendre le traitement
 
 ### Ce que fait le script (étape par étape)
 
@@ -202,21 +205,25 @@ Le **/a/ français** a typiquement:
 
 ---
 
-## 🚨 Dépannage - Solutions rapides
+## Dépannage - Solutions rapides
 
-### ❌ "No such file or directory"
+### "No such file or directory"
+
 **Cause**: Les chemins `INPUT_DIR` ou `OUTPUT_DIR` sont incorrects
+
 **Solution**:
 ```python
-# ❌ Incorrect
+# Incorrect
 INPUT_DIR = r'C:\Mes_Fichiers'  # Le dossier n'existe pas
 
-# ✅ Correct
+# Correct
 INPUT_DIR = r'C:\Users\VotreNom\Documents\Mes_Fichiers'  # Chemin complet
 ```
 
-### ❌ "ffmpeg not found"
+### "ffmpeg not found"
+
 **Cause**: ffmpeg n'est pas installé
+
 **Solution**:
 ```bash
 # Windows
@@ -225,28 +232,32 @@ choco install ffmpeg
 # ou télécharger depuis https://ffmpeg.org/download.html
 ```
 
-### ❌ "No module named 'parselmouth'"
+### "No module named 'parselmouth'"
+
 **Cause**: Les dépendances ne sont pas correctement installées
+
 **Solution**:
 ```bash
 pip install --upgrade parselmouth
 pip install -r requirements.txt
 ```
 
-### ❌ Aucun fichier segmenté généré
-**Vérifiez:**
+### Aucun fichier segmenté généré
+
+Vérifiez:
 1. Y a-t-il des fichiers `.wav` dans `INPUT_DIR`?
 2. Les fichiers contiennent-ils vraiment des voyelles /a/ claires?
 3. Les chemins sont-ils corrects?
 
-**Pour déboguer:**
+Pour déboguer:
 ```python
 # Ajoutez cette ligne pour voir ce qui se passe
 import os
 print("Fichiers trouvés:", os.listdir(INPUT_DIR))
 ```
 
-### ⚠️ Traitement très lent
+### Traitement très lent
+
 **Solution**: Augmentez `STABILITY_STEP_SIZE`:
 ```python
 STABILITY_STEP_SIZE = 0.2  # Plus rapide mais moins précis
@@ -254,8 +265,9 @@ STABILITY_STEP_SIZE = 0.2  # Plus rapide mais moins précis
 STABILITY_STEP_SIZE = 0.05  # Très précis mais lent
 ```
 
-### 📍 Peu de fichiers détectés avec succès
-**Essayez:**
+### Peu de fichiers détectés avec succès
+
+Essayez:
 ```python
 # Élargissez les critères de détection du /a/
 F1_MIN, F1_MAX = 600, 1000   # Gamme plus large
@@ -264,7 +276,7 @@ F2_MIN, F2_MAX = 900, 1800    # Gamme plus large
 
 ---
 
-## 📁 Résultat final
+## Résultat final
 
 Après exécution, votre dossier `OUTPUT_DIR` contiendra:
 
@@ -276,14 +288,14 @@ Resultats_Segmentes/
 └── ...
 ```
 
-**Chaque fichier:**
+Chaque fichier:
 - Contient exactement 2 secondes du segment /a/ le plus stable
 - Est sauvegardé au format `.wav`
 - Est prêt pour une analyse acoustique ultérieure
 
 ---
 
-## 📚 Architecture du script (Pour les curieux)
+## Architecture du script (Pour les curieux)
 
 | Fonction | Rôle |
 |----------|------|
@@ -295,7 +307,7 @@ Resultats_Segmentes/
 
 ---
 
-## ✅ Checklist avant de commencer
+## Checklist avant de commencer
 
 - [ ] Python 3.8+ installé
 - [ ] Dépendances installées (`pip install -r requirements.txt`)
@@ -306,13 +318,13 @@ Resultats_Segmentes/
 
 ---
 
-## 📞 Questions fréquentes
+## Questions fréquentes
 
 **Q: Puis-je traiter des fichiers `.mp3`?**  
 R: Non, le script accepte uniquement les `.wav`. Convertissez d'abord avec Audacity ou ffmpeg.
 
 **Q: Combien de temps prend le traitement?**  
-R: ~5-15 secondes par fichier (dépend de la durée de l'audio)
+R: Environ 5 à 15 secondes par fichier (dépend de la durée de l'audio)
 
 **Q: Où puis-je trouver les formants exacts pour ma langue?**  
 R: Consultez la documentation ISO 14385 (Speech acoustics)
@@ -325,7 +337,7 @@ R: Oui! Le script gère les erreurs proprement et crée des rapports détaillés
 
 ---
 
-## 📖 Ressources utiles
+## Ressources utiles
 
 - **librosa** (analyse audio): https://librosa.org/
 - **pydub** (traitement audio): https://github.com/jiaaro/pydub
@@ -334,7 +346,7 @@ R: Oui! Le script gère les erreurs proprement et crée des rapports détaillés
 
 ---
 
-## 📝 Notes pour les stagiaires
+## Notes pour les stagiaires
 
 ### Avant votre premier jour:
 1. Lisez les sections "Installation" et "Utilisation - 4 étapes simples"
@@ -353,11 +365,11 @@ R: Oui! Le script gère les erreurs proprement et crée des rapports détaillés
 
 ---
 
-## 👨‍💼 Auteur et Licence
+## Auteur et Licence
 
 Script développé pour l'analyse acoustique des voyelles /a/ patients ORL.
 
-**Libre d'utilisation** pour la recherche médicale et clinique.
+Libre d'utilisation pour la recherche médicale et clinique.
 
 ---
 
