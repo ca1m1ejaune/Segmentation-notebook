@@ -19,6 +19,7 @@ Output : C:\\Users\\callu\\ORL_Foch_SFE\\Segmented_Voyelles_03\\
 import os
 import warnings
 from pathlib import Path
+from typing import Tuple, Optional, List
 
 import numpy as np
 import soundfile as sf
@@ -71,7 +72,7 @@ PITCH_CEILING = 600           # Hz
 
 # ========================== CHARGEMENT & NORMALISATION ==========================
 
-def load_native(path: str) -> tuple[np.ndarray, int]:
+def load_native(path: str) -> Tuple[np.ndarray, int]:
     """
     Charge le fichier WAV en float32 au sample rate natif.
     Pas de resampling ici — conversion en mono si stéréo.
@@ -122,7 +123,7 @@ def get_silero_model() -> torch.nn.Module:
 def silero_vad_mask(audio_native: np.ndarray,
                     sr_native: int,
                     threshold: float = SILERO_THRESHOLD
-                    ) -> tuple[np.ndarray, np.ndarray]:
+                    ) -> Tuple[np.ndarray, np.ndarray]:
     """
     Applique Silero VAD sur le signal audio et retourne un masque temporel.
 
@@ -176,7 +177,7 @@ def silero_vad_mask(audio_native: np.ndarray,
 
 def extract_formants(audio: np.ndarray, sr: int,
                      max_formant: float = FORMANT_MAX_FREQ
-                     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+                     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Extrait F1/F2 trame par trame via Parselmouth (algo Burg).
     NaN = trame non-voisée ou estimation échouée.
@@ -230,7 +231,7 @@ def find_best_segment(ts: np.ndarray,
                        audio_duration: float,
                        sr_vad_frame: float,
                        min_duration: float = MIN_VOICED_DURATION
-                       ) -> tuple[float, float] | None:
+                       ) -> Tuple[float, float] | None:
     """
     Identifie le segment continu le plus long satisfaisant le masque combiné.
 
@@ -382,7 +383,7 @@ def process_file(input_path: str,
 
 # ========================== TRAITEMENT RÉPERTOIRE ==========================
 
-def process_directory(input_dir: str, output_dir: str) -> list[dict]:
+def process_directory(input_dir: str, output_dir: str) -> List[dict]:
     """
     Traite tous les .wav d'un répertoire (récursif).
     """
@@ -409,7 +410,7 @@ def process_directory(input_dir: str, output_dir: str) -> list[dict]:
     return results
 
 
-def print_summary(all_results: list[dict], label: str = "") -> None:
+def print_summary(all_results: List[dict], label: str = "") -> None:
     """
     Affiche un résumé statistique du traitement.
     """
