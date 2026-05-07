@@ -2,19 +2,19 @@
 Pipeline amélioré de segmentation adaptative des voyelles /a/
 pour voix pathologiques ORL — v2
 """
-
+import os
 import numpy as np
 import parselmouth
 import soundfile as sf
 import librosa
 from pathlib import Path
-
+from typing import Tuple, Optional
 
 # ========================== CONSTANTES ==========================
 
 # Formants /a/ — on élargit les plages pour les voix pathologiques
-F1_MIN, F1_MAX = 550, 1050   # élargi vs 700-950
-F2_MIN, F2_MAX = 900, 1700   # élargi vs 1100-1600
+F1_MIN, F1_MAX = 400, 1150   # élargi vs 700-950
+F2_MIN, F2_MAX = 800, 1900   # élargi vs 1100-1600
 
 # Critères VAD énergie
 ENERGY_PERCENTILE_THRESHOLD = 15  # % en dessous duquel c'est du silence
@@ -27,9 +27,52 @@ PITCH_FLOOR = 50          # Hz — assez bas pour voix graves pathologiques
 PITCH_CEILING = 600       # Hz — couvre voix féminines aiguës
 
 
+# ========================== FONCTIONS UTILITAIRES ==========================
+
+def ensure_directory_exists(directory):
+    """
+    Assure que le répertoire existe, le crée s'il n'existe pas.
+    
+    Args:
+        directory (str): Chemin du répertoire
+    
+    Raises:
+        OSError: Si la création du répertoire échoue
+    """
+    try:
+        Path(directory).mkdir(parents=True, exist_ok=True)
+        print(f"✓ Répertoire assuré: {directory}")
+    except OSError as e:
+        print(f"✗ Erreur lors de la création du répertoire {directory}: {e}")
+        raise
+
+
+def get_audio_files(input_dir):
+    """
+    Récupère tous les fichiers .wav d'un répertoire et de ses sous-répertoires.
+    
+    Args:
+        input_dir (str): Répertoire d'entrée
+    
+    Returns:
+        list: Liste des chemins complets des fichiers .wav
+    """
+    audio_files = []
+    
+    # Parcourir tous les fichiers et sous-répertoires
+    for root, dirs, files in os.walk(input_dir):
+        for filename in files:
+            if filename.lower().endswith('.wav'):
+                full_path = os.path.join(root, filename)
+                audio_files.append(full_path)
+    
+    print(f"\n✓ Trouvé {len(audio_files)} fichiers .wav dans {input_dir}")
+    return audio_files
+
+
 # ========================== CHARGEMENT SANS DÉGRADATION ==========================
 
-def load_audio_native(input_path: str) -> tuple[np.ndarray, int]:
+def load_audio_native(input_path: str) -> Tuple[np.ndarray, int]:
     """
     Charge l'audio en conservant le sample rate natif.
     Pas de resampling, pas de normalisation destructive.
@@ -62,7 +105,7 @@ def normalize_rms(audio: np.ndarray, target_rms: float = 0.1) -> np.ndarray:
 def compute_energy_mask(audio: np.ndarray, sr: int,
                         frame_length: float = 0.025,
                         hop_length: float = 0.010,
-                        percentile_threshold: float = 15) -> tuple[np.ndarray, np.ndarray]:
+                        percentile_threshold: float = 15) -> Tuple[np.ndarray, np.ndarray]:
     """
     Détecte les zones vocalisées par énergie RMS par trame.
     
@@ -93,7 +136,7 @@ def compute_energy_mask(audio: np.ndarray, sr: int,
     return times, mask
 
 
-def compute_pitch_mask(audio: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarray]:
+def compute_pitch_mask(audio: np.ndarray, sr: int) -> Tuple[np.ndarray, np.ndarray]:
     """
     Détecte les zones voisées via l'extraction de pitch Parselmouth.
     Les zones non-voisées (bruit, fricatives) sont filtrées.
@@ -117,7 +160,7 @@ def compute_pitch_mask(audio: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarr
 
 # ========================== DÉTECTION /a/ ROBUSTE ==========================
 
-def extract_formants_robust(audio: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def extract_formants_robust(audio: np.ndarray, sr: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Extrait F1/F2 trame par trame avec paramètres adaptés aux voix pathologiques.
     
@@ -179,7 +222,7 @@ def classify_frames_as_vowel_a(ts_f: np.ndarray, f1: np.ndarray, f2: np.ndarray,
 def find_best_vowel_segment(ts: np.ndarray, vowel_mask: np.ndarray,
                              audio_duration: float,
                              min_duration: float = MIN_VOICED_DURATION,
-                             smoothing_frames: int = 5) -> tuple[float, float] | None:
+                             smoothing_frames: int = 5) -> Tuple[float, float]:
     """
     Identifie le meilleur segment continu de /a/ sans durée fixe imposée.
     
@@ -337,3 +380,124 @@ def segment_vowel_a_adaptive(input_path: str,
     })
     
     return result
+
+# ========================== TRAITEMENT PRINCIPAL ==========================
+
+def process_audio_directory(input_dir, output_dir):
+    """
+    Traite tous les fichiers audio d'un répertoire (et ses sous-répertoires) 
+    pour segmenter les voyelles /a/.
+    """
+    print("\n" + "="*70)
+    print("TRAITEMENT DES VOYELLES /a/")
+    print("="*70)
+    
+    # Créer le répertoire de sortie
+    try:
+        ensure_directory_exists(output_dir)
+    except OSError as e:
+        print(f"✗ Impossible de créer le répertoire de sortie: {e}")
+        return None
+    
+    # Récupérer tous les fichiers audio
+    audio_files = get_audio_files(input_dir)
+    
+    if not audio_files:
+        print("✗ Aucun fichier .wav trouvé!")
+        return None
+    
+    # Initialiser les statistiques
+    stats = {
+        'total': len(audio_files),
+        'success': 0,
+        'failed': 0,
+        'files_processed': [],
+        'files_failed': []
+    }
+    
+    print("\n" + "-"*70)
+    print(f"Traitement de {stats['total']} fichiers...\n")
+    
+    # Traiter chaque fichier
+    for idx, input_path in enumerate(audio_files, 1):
+        filename = os.path.basename(input_path)
+        print(f"[{idx}/{stats['total']}] Traitement: {filename}")
+        
+        # Générer le nom et le chemin du fichier de sortie
+        base_filename = os.path.splitext(filename)[0]
+        output_filename = f"{base_filename}_segmented.wav"
+        output_path = os.path.join(output_dir, output_filename)
+        
+        # Appel de la nouvelle fonction de segmentation (qui sauvegarde aussi le fichier)
+        resultat = segment_vowel_a_adaptive(
+            input_path=input_path,
+            output_path=output_path,
+            gender='unknown'
+        )
+        
+        # Vérifier si la segmentation a réussi
+        if resultat['success']:
+            print(f"  ✓ Sauvegardé: {output_filename} ({resultat['duration']:.2f}s)")
+            stats['success'] += 1
+            stats['files_processed'].append(filename)
+        else:
+            # En cas d'échec (ex: pas de /a/ détecté)
+            print(f"  ✗ Échec: {resultat['reason']}")
+            stats['failed'] += 1
+            stats['files_failed'].append((filename, resultat['reason']))
+    
+    # Afficher le résumé
+    print("\n" + "="*70)
+    print("RÉSUMÉ DU TRAITEMENT")
+    print("="*70)
+    print(f"Total de fichiers traités: {stats['total']}")
+    print(f"✓ Succès: {stats['success']}")
+    print(f"✗ Échecs: {stats['failed']}")
+    print(f"Taux de réussite: {(stats['success']/stats['total']*100):.1f}%")
+    
+    if stats['files_failed']:
+        print(f"\nFichiers non traités ({len(stats['files_failed'])}):")
+        for filename, reason in stats['files_failed']:
+            print(f"  - {filename}: {reason}")
+    
+    print("="*70 + "\n")
+    
+    return stats
+
+# ========================== POINT D'ENTRÉE ==========================
+
+if __name__ == "__main__":
+    # Configuration des chemins
+    # ATTENTION: Adapter ces chemins selon votre configuration
+    
+    # Répertoires d'entrée
+    INPUT_DIR_01 = r'C:\Users\callu\ORL_Foch_SFE\Filtered_Voyelles_01'
+    INPUT_DIR_02 = r'C:\Users\callu\ORL_Foch_SFE\Filtered_Voyelles_02'
+    
+    # Répertoire de sortie
+    OUTPUT_DIR = r'C:\Users\callu\ORL_Foch_SFE\Segmented_Voyelles_02'
+    
+    print("\n" + "#"*70)
+    print("# PROCESSEUR DE VOYELLES /a/ - SEGMENTATION ET NORMALISATION")
+    print("#"*70)
+    
+    # Traiter le premier répertoire
+    print("\n>>> Traitement de Filtered_Voyelles_01...")
+    stats_01 = process_audio_directory(INPUT_DIR_01, OUTPUT_DIR)
+    
+    # Traiter le deuxième répertoire
+    print("\n>>> Traitement de Filtered_Voyelles_02...")
+    stats_02 = process_audio_directory(INPUT_DIR_02, OUTPUT_DIR)
+    
+    # Résumé final
+    if stats_01 and stats_02:
+        total_success = stats_01['success'] + stats_02['success']
+        total_files = stats_01['total'] + stats_02['total']
+        print("\n" + "#"*70)
+        print("# RÉSUMÉ FINAL")
+        print("#"*70)
+        print(f"Total de fichiers traités: {total_files}")
+        print(f"✓ Succès total: {total_success}")
+        print(f"✗ Échecs total: {total_files - total_success}")
+        print(f"Taux de réussite global: {(total_success/total_files*100):.1f}%")
+        print("#"*70 + "\n")
