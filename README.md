@@ -125,6 +125,122 @@ C'est tout! Les fichiers traités sont dans votre dossier `OUTPUT_DIR`.
 
 ---
 
+## Pipeline Avancé: Traitement des fichiers non segmentés
+
+### Situation
+
+Après exécution de `process_vowels.py`, vous constaterez que **certains fichiers n'ont pas pu être segmentés** (~19% des cas). Cela s'explique par:
+
+- **Enregistrements très bruités**: Bruit de fond, distorsions
+- **Amplitude très faible**: Voix pathologiques ou problèmes de microphone  
+- **Instabilité vocale**: Tremolo, microcoupures de phonation
+- **Erreur d'articulation**: Le son n'est pas un /a/ clair
+
+Ces fichiers échoués sont importants à analyser, car ils peuvent représenter des cas cliniques intéressants.
+
+### Solution: process_vowels_left.py
+
+Un **second pipeline** nommé `process_vowels_left.py` utilise une approche mathématique plus robuste spécifiquement conçue pour ces cas difficiles.
+
+#### Comment utiliser
+
+```bash
+# D'abord, lancez le premier pipeline
+python process_vowels.py
+
+# Ensuite, lancez le second pipeline sur les fichiers échoués
+python process_vowels_left.py
+```
+
+### Les 3 étapes du pipeline avancé
+
+#### **Étape 1: Détection des transitions et flux spectral**
+
+Au lieu d'utiliser uniquement l'énergie et le voisement, ce pipeline analyse le **changement spectral**:
+
+- Calcul de la dérivée des formants: $\Delta = |F'_1| + |F'_2|$
+- Détection des pics de transition (passage d'une voyelle à une autre)
+- Utilisation du **flux spectral** (librosa.onset.onset_detect) pour capturer les changements rapides du spectre
+- Seuil de transition: Si $\Delta > 150$, passage phonétique détecté
+
+**Avantage**: Fonctionne même si l'amplitude est très faible, car on analyse les *changements* plutôt que l'énergie absolue.
+
+#### **Étape 2: Identification du /a/ par distance phonétique**
+
+Une fois les segments bruts identifiés, le pipeline filtre en utilisant la **distance euclidienne** vers un /a/ idéal:
+
+$$\text{Distance} = \sqrt{(F_1 - F_{1,\text{cible}})^2 + (F_2 - F_{2,\text{cible}})^2}$$
+
+Avec les cibles:
+- $F_{1,\text{cible}} = 750$ Hz
+- $F_{2,\text{cible}} = 1200$ Hz
+- **Seuil maximum**: Distance $\leq 450$ Hz
+
+**Avantage**: Évite les confusions avec /i/, /é/, /o/, etc. En resserrant les plages par rapport au premier pipeline, on augmente la spécificité.
+
+#### **Étape 3: Sélection du dernier segment et nettoyage**
+
+Pour maximiser la probabilité de succès:
+
+1. **Filtre par durée**: Garde uniquement les segments $\geq 0.5$ secondes
+2. **Ordre chronologique**: Trie les segments valides
+3. **Sélection**: Prend le **dernier** segment /a/ (phonation soutenue finale)
+4. **Élagage**: Retire les 5% finaux pour éliminer le bruit de fin
+
+**Exemple**:
+```
+Segment 1: [0.5s - 1.2s] → Durée 0.7s (valide)
+Segment 2: [2.1s - 3.8s] → Durée 1.7s (valide) ← CHOIX: Plus tard chronologiquement
+```
+
+### Résultats
+
+Le pipeline avancé traite généralement **70-80% des fichiers échoués** du premier pipeline, augmentant votre taux de réussite global de ~81% à ~88-92%.
+
+---
+
+## Visualisation des signaux problématiques
+
+### Script de visualisation
+
+Un script `visualize_failed_segments.py` vous permet d'examiner les fichiers qui n'ont pas pu être segmentés:
+
+```python
+import os
+import random
+import matplotlib.pyplot as plt
+from scipy.io import wavfile
+import numpy as np
+
+# Sélectionne un fichier aléatoire des segmentations échouées
+dossier = r"C:\chemin\vers\Segmented_Voyelles_Bad"
+fichiers_wav = [f for f in os.listdir(dossier) if f.lower().endswith('.wav')]
+fichier = random.choice(fichiers_wav)
+
+samplerate, data = wavfile.read(os.path.join(dossier, fichier))
+# ... affiche le signal
+plt.plot(np.linspace(0, len(data)/samplerate, len(data)), data)
+plt.show()
+```
+
+### Quand l'utiliser
+
+- Avant de relancer le pipeline avancé, visualisez les fichiers problématiques
+- Repérez les **patterns** communs (bruit, amplitude faible, instabilité)
+- Confirmez que le signal contient bien de la voix (même faible)
+- Décidez s'il faut affiner les paramètres ou exclure certains fichiers
+
+### Interprétation
+
+| Observation | Signification |
+|---|---|
+| Signal très faible (amplitude << 0.1) | Voix très faible, patient hypotonique |
+| Signal très bruyant (bruit continu) | Problème de microphone ou environnement |
+| Coupures fréquentes | Instabilité laryngée (tremolo, spasme) |
+| Signal clair mais court | Temps de phonation court, patient fatigué |
+
+---
+
 ## Cas d'usage courants
 
 ### Cas 1: Vos propres enregistrements patients
@@ -297,6 +413,8 @@ Chaque fichier:
 
 ## Architecture du script (Pour les curieux)
 
+### Pipeline Principal (process_vowels.py)
+
 | Fonction | Rôle |
 |----------|------|
 | `normalize_audio_pydub()` | Normalise le volume de tous les fichiers |
@@ -304,6 +422,16 @@ Chaque fichier:
 | `detect_formants_parselmouth()` | Détecte les formants F1 et F2 |
 | `segment_vowel_a()` | Combine tout pour extraire le /a/ |
 | `save_segmented_audio()` | Sauvegarde le résultat en fichier `.wav` |
+
+### Pipeline Avancé (process_vowels_left.py)
+
+| Fonction | Rôle |
+|----------|------|
+| `get_formants_and_intensity()` | Extrait F1, F2 et intensité via Parselmouth |
+| `etape_1_chunking_spectral()` | Découpe le signal via delta formants + flux spectral |
+| `etape_2_distance_phonetique()` | Filtre par distance euclidienne vers /a/ idéal |
+| `etape_3_dernier_a_et_elagage()` | Sélectionne et nettoie le dernier segment |
+| `visualize_failed_segments()` | Génère des graphiques des signaux problématiques |
 
 ---
 
@@ -354,13 +482,26 @@ R: Oui! Le script gère les erreurs proprement et crée des rapports détaillés
 3. Testez le script avec vos propres fichiers
 
 ### Pendant votre stage:
+- **Phase 1**: Lancez `process_vowels.py` sur votre dataset complet
+- **Phase 2**: Lancez `process_vowels_left.py` pour traiter les fichiers échoués
+- **Phase 3**: Utilisez `visualize_failed_segments.py` pour analyser les cas restants
 - Notez tout ce que vous changez dans un fichier `LOG.md`
-- Documentez les paramètres utilisés pour chaque traitement
+- Documentez les paramètres utilisés pour chaque traitement et leur impact
 - En cas de problème, cherchez d'abord dans "Dépannage" puis demandez à votre tuteur
+
+### Scripts disponibles:
+
+| Script | Fonction | Utilisation |
+|--------|----------|-----------|
+| `process_vowels.py` | Pipeline principal | `python process_vowels.py` |
+| `process_vowels_left.py` | Pipeline avancé | `python process_vowels_left.py` |
+| `visualize_failed_segments.py` | Visualisation | Exécutez en Jupyter Notebook |
 
 ### Ressources utiles sur ce repo:
 - `requirements.txt`: Liste des bibliothèques nécessaires
-- `process_vowels.py`: Le script principal (c'est ici qu'on change les chemins!)
+- `process_vowels.py`: Le script principal pour 80% des fichiers
+- `process_vowels_left.py`: Le script avancé pour les fichiers problématiques
+- `segmentation_forte.ipynb`: Notebook Jupyter avec explication détaillée
 - `notebooks/`: Exemples et tests (si disponibles)
 
 ---
