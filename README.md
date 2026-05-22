@@ -263,13 +263,6 @@ INPUT_DIR = [
 OUTPUT_DIR = r'C:\Donnees\Resultats_Combines'
 ```
 
-### Cas 3: Partage en réseau (entreprise/université)
-
-```python
-INPUT_DIR = r'\\serveur\partage\Enregistrements'
-OUTPUT_DIR = r'\\serveur\partage\Segmentes'
-```
-
 ---
 
 ## Configuration avancée (Optionnel)
